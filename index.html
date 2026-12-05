@@ -51,6 +51,16 @@ input{font:700 16px var(--body);width:100%;box-sizing:border-box;padding:11px;bo
 .pet{cursor:pointer}
 .hop{animation:hop .5s 2}@keyframes hop{50%{translate:0 -9px}}
 @media (prefers-reduced-motion:reduce){.drop,.hop{animation:none}}
+.pot svg{transform-origin:50% 90%;animation:sway 4s ease-in-out infinite}@keyframes sway{50%{transform:rotate(2.5deg)}}
+path[fill="#c9764a"]{fill:var(--p1,#c9764a)}rect[fill="#dd8c5c"]{fill:var(--p2,#dd8c5c)}
+.pot svg{animation-delay:var(--d,0ms)}.wind{animation:wind 6s linear infinite}@keyframes wind{from{translate:-20px 0}to{translate:420px 30px}}
+.row,.pot,.cell{box-shadow:0 2px 0 #0000000d}button:active{scale:.96}
+.fly{animation:fly 5s ease-in-out infinite}@keyframes fly{50%{translate:25px -14px}}
+nav button{font-size:12px}
+@media (prefers-reduced-motion:reduce){.pot svg,path[fill="#c9764a"]{fill:var(--p1,#c9764a)}rect[fill="#dd8c5c"]{fill:var(--p2,#dd8c5c)}
+.pot svg{animation-delay:var(--d,0ms)}.wind{animation:wind 6s linear infinite}@keyframes wind{from{translate:-20px 0}to{translate:420px 30px}}
+.row,.pot,.cell{box-shadow:0 2px 0 #0000000d}button:active{scale:.96}
+.fly{animation:none}}
 </style>
 </head><body>
 <div id="app">
@@ -170,7 +180,7 @@ const rnd=n=>Math.floor(Math.random()*n);
 const esc=s=>String(s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
 const need=l=>30*l*(l-1);
 const level=()=>{let l=1;while(G.xp>=need(l+1))l++;return l};
-const avail=()=>P.filter(p=>p.lv<=level());
+let avail=()=>P.filter(p=>p.lv<=level());
 const dur=s=>s>=3600?`${Math.floor(s/3600)} ч ${Math.round(s%3600/60)} мин`:s>=60?`${Math.floor(s/60)} мин${s%60?' '+Math.round(s%60)+' с':''}`:`${Math.ceil(s)} с`;
 let toastT;
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2400)}
@@ -180,7 +190,7 @@ function gain(x){const l=level();G.xp+=x;if(level()>l){G.coins+=level()*20;const
 const WEATHER={sun:'Солнечно',cloud:'Облачно',rain:'Дождик всё польёт',snow:'Снежок',rainbow:'Радуга: всё дороже на 20%'};
 function weather(){const s=Math.floor(Date.now()/240000);const k=Math.abs(Math.sin(s*91.7)*1000)%1;return k<.38?'sun':k<.58?'cloud':k<.78?'rain':k<.9?'snow':'rainbow'}
 const bonus=()=>weather()==='rainbow'?1.2:1;
-const sellPrice=v=>Math.round(v*bonus()*(1+G.decor.length*.02));
+let sellPrice=v=>Math.round(v*bonus()*(1+G.decor.length*.02));
 
 // ---------- tasks ----------
 const TASKS={plant:['Посади растения',[4,6,8]],water:['Полей растения',[3,5]],harvest:['Собери урожай',[4,6,8]],sell:['Продай что-нибудь',[4,6]],order:['Выполни заказы',[2,3]],bouquet:['Собери букеты',[1,2]],pet:['Погладь питомцев',[2,4]]};
@@ -320,6 +330,216 @@ const ACT={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||el.disabled)return;const a=el.dataset.a;ACT[a](el.dataset);save();render();if(a!=='pet')yard()});
 $('veil').addEventListener('click',e=>{if(e.target===$('veil')&&G.name)close()});
+// ===== update 2 =====
+for(const [k,v] of Object.entries({bred:{},gh:null,goods:{},craft:[],pets:{},st:{},ach:{},week:null,can:0,sound:false}))if(G[k]===undefined)G[k]=v;
+ART.lilac=(c,d)=>stem(55)+[[50,16],[43,26],[57,26],[36,38],[50,36],[64,38],[43,48],[57,48],[50,56]].map(([x,y],i)=>petals(x,y,4,4,6,5,i%2?c:d)+C(x,y,1.5,'#fff')).join('');
+ART.fruit=(c,d)=>S('M50 90V55M50 68L36 52M50 64L66 50','#7a5233',6)+C(34,42,18,'#5a9447')+C(66,42,18,'#4f8a40')+C(50,28,21,'#66a552')+[[36,44],[62,48],[50,26],[68,32],[34,28]].map(([x,y])=>C(x,y,6,c)+C(x-2,y-2,1.8,d)).join('');
+// id,name,art,c,d,level,seed,price,sec,rarity
+[['lilac','Сирень','lilac','#b58be0','#d3b4f0',3,32,85,480],
+['wrose','Белая роза','rose','#fdfaf2','#e5dcc8',5,60,165,1500],
+['ytulip','Жёлтый тюльпан','tulip','#ffd23c','#e8a712',2,12,30,90],
+['apple','Яблонька','fruit','#e0393e','#fff',4,60,170,2400],
+['lemon','Лимонное дерево','fruit','#ffe135','#fff',6,100,280,4800],
+['cherry','Вишня','fruit','#a3123f','#ffb3c7',7,140,380,7200],
+['pinkd','Розовая ромашка','daisy','#ff9ec4','#f4bd2a',1,20,75,300,1],
+['bluerose','Синяя роза','rose','#4f7fe8','#2c55b8',1,90,380,1800,1],
+['sunpeony','Солнечный пион','rose','#ffc94d','#f28c28',1,140,560,3600,1],
+['rainbow','Радужная роза','dahlia','#ff5f7e','#6fd3ff',1,250,1100,7200,2],
+['gold','Золотой подсолнух','daisy','#ffd700','#b8860b',1,300,1300,10800,2],
+['crystal','Хрустальный лотос','lotus','#bff3ff','#e0c3ff',1,400,1900,14400,2]
+].forEach(a=>{const p={id:a[0],n:a[1],art:a[2],c:a[3],d:a[4],lv:a[5],cost:a[6],price:a[7],t:a[8],r:a[9]||0};P.push(p);byId[p.id]=p});
+const RAR=['','Редкий','Легендарный'];
+const CROSS=[['daisy','tulip','pinkd'],['rose','corn','bluerose'],['peony','sun','sunpeony'],['bluerose','pinkd','rainbow'],['sunpeony','sun','gold'],['lotus','orchid','crystal']];
+avail=()=>P.filter(p=>p.r?G.bred[p.id]:p.lv<=level());
+const baseSeed=seedSheet;
+let ghMode=false;
+seedSheet=function(i){
+ const list=avail().filter(p=>ghMode||p.r!==2);
+ if(G.coins<4)G.coins+=0;
+ if(G.coins<4&&!Object.keys(G.inv).length&&!G.bq.length&&!G.pots.some(Boolean)){G.coins+=30;toast('Соседка подарила 30 монет на семена')}
+ openSheet(`<h2>${ghMode?'Посадить в теплице':'Что посадим?'}</h2>`+list.slice().reverse().map(p=>`<div class="row">${plantSvg(p)}<div class="t"><b>${p.n}</b><small>${p.r?RAR[p.r]+' · ':''}${dur(p.t)} · продажа ${p.price}</small></div><button class="go" data-a="${ghMode?'ghplant':'plant'}" data-i="${i}" data-id="${p.id}" ${G.coins<p.cost?'disabled':''}>${p.cost}</button></div>`).join('')+`<p class="sub">Легендарные растут только в теплице.</p><button data-a="close">Закрыть</button>`)};
+water=function(s){if(s.wet||!left(s))return false;s.end-=left(s)*(300+G.can*80);s.wet=true;return true};
+
+// goods
+const GOODS={honey:['Мёд','#f2b01e',['clover','clover','daisy'],90,600],jam:['Варенье','#c92a45',['straw','straw'],260,900],soap:['Мыло','#9fd8c8',['aloe','lav'],340,1200],candle:['Свеча','#f7dca0',['lav','rose'],460,1800],perfume:['Духи','#e5a0d8',['rose','peony','lilac'],900,3600]};
+const jar=c=>`<svg viewBox="0 0 60 70" aria-hidden="true"><rect x="12" y="20" width="36" height="42" rx="9" fill="${c}"/><rect x="18" y="10" width="24" height="12" rx="3" fill="#b98557"/><rect x="18" y="34" width="24" height="14" rx="3" fill="#fffdf4"/></svg>`;
+
+// stats, weekly, achievements
+const baseProgress=progress;
+progress=function(k,n=1){baseProgress(k,n);G.st[k]=(G.st[k]||0)+n;weekly();if(G.week.v[k]!==undefined)G.week.v[k]+=n};
+const WEEK={harvest:['Собрать растения',60],order:['Выполнить заказы',15],bouquet:['Собрать букеты',7]};
+function weekly(){const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);const k=d.toLocaleDateString('sv');if(!G.week||G.week.k!==k)G.week={k,v:{harvest:0,order:0,bouquet:0},done:{}}}
+const ACH=[['h1','Первый урожай',()=>G.st.harvest>=1,30],['h100','100 растений собрано',()=>G.st.harvest>=100,500],['o25','25 заказов',()=>G.st.order>=25,600],['b10','10 букетов',()=>G.st.bouquet>=10,400],['al20','20 видов в альбоме',()=>Object.keys(G.seen).length>=20,700],['rare','Первый редкий сорт',()=>Object.keys(G.bred).length>=1,300],['leg','Первый легендарный',()=>P.some(p=>p.r===2&&G.bred[p.id]),1500],['rich','Накопить 10000 монет',()=>G.coins>=10000,800],['lv10','Уровень 10',()=>level()>=10,1000]];
+
+// pets
+const PETS={cat:['Котик',0],dog:['Пёсик',0],rabbit:['Кролик',700],bird:['Птичка',500]};
+const pet=id=>G.pets[id]||(G.pets[id]={name:'',xp:0,fed:0,own:!PETS[id][1],at:0});
+const friend=id=>1+Math.floor(pet(id).xp/50);
+const pname=id=>pet(id).name||PETS[id][0];
+
+// decor, seasons
+DECOR.push(['path','Дорожка',150],['arch','Арка с цветами',500],['swing','Качели',900],['gazebo','Беседка',1500],['bridge','Мостик',1300],['fount','Фонтан',2500]);
+const month=new Date().getMonth();
+const season=[11,0,1].includes(month)?'winter':month<5?'spring':month<8?'summer':'autumn';
+if(season==='winter')DECOR.push(['xmas','Новогодняя ёлка (только зимой)',600]);
+const baseYard=yard;
+yard=function(){baseYard();const svg=$('yard').firstElementChild,has=k=>G.decor.includes(k);let s='';
+ const tint={winter:'#ffffff',spring:'#c8f09a',summer:'#7ec850',autumn:'#e09a3c'}[season];
+ s+=`<path d="M0 118Q120 104 220 118T390 112V150H0Z" fill="${tint}" opacity="${season==='winter'?.65:.3}" pointer-events="none"/>`;
+ if(has('path'))s+=[0,1,2,3,4].map(i=>E(45+i*22,127+i*4,9,4,'#cfc4ae')).join('');
+ if(has('gazebo'))s+=`<g pointer-events="none">`+S('M126 100V70M170 100V70','#fff',4)+F('M118 72L148 48L178 72Z','#8f6bb0')+'</g>';
+ if(has('arch'))s+=S('M100 128V104Q116 82 132 104V128','#6d9b52',5)+[[101,108],[108,94],[124,94],[131,108]].map(([x,y])=>C(x,y,4,'#f06a8e')).join('');
+ if(has('swing'))s+=S('M302 134L312 92H346L356 134','#8a5a38',3)+S('M322 92V118M336 92V118','#555',1)+S('M319 119h20','#b4544a',4);
+ if(has('bridge'))s+=S('M296 146Q330 118 372 146','#a87045',6);
+ if(has('fount'))s+=E(150,140,24,7,'#b8b2a8')+S('M150 138V122M150 123q-12-5-15 10M150 123q12-5 15 10','#7cc4ea',2.5);
+ if(has('xmas'))s+=F('M115 130L135 82L155 130Z','#2f7d4f')+[[135,100],[128,115],[142,118],[135,90]].map(([x,y],i)=>C(x,y,3,['#e8432f','#ffd34e','#6fd3ff','#fff'][i])).join('');
+ const back=s;s='';
+ if(pet('rabbit').own)s+=`<g class="pet" data-a="pet" data-id="rabbit">`+E(296,134,12,10,'#f4f0ea')+C(288,122,8,'#f4f0ea')+E(285,108,3,10,'#f4f0ea',-10)+E(293,108,3,10,'#f4f0ea',12)+C(285,121,1.5,'#333')+'</g>';
+ if(pet('bird').own)s+=`<g class="pet" data-a="pet" data-id="bird">`+E(170,56,9,7,'#5c9fe0')+C(177,51,5,'#5c9fe0')+F('M181 50l7 2l-7 2Z','#f4a020')+C(178,50,1.2,'#222')+'</g>';
+ if(season!=='winter'&&weather()==='sun')s+=[[200,70],[245,95]].map(([x,y])=>`<g class="fly">`+E(x-4,y,4,6,'#ff9ec4',-30)+E(x+4,y,4,6,'#ff9ec4',30)+'</g>').join('');
+ svg.querySelector('.pet').insertAdjacentHTML('beforebegin',back);svg.insertAdjacentHTML('beforeend',s)};
+
+// sound: soft synthesized melody and chirps
+let ac,timer;
+function tone(f,t,d,v,to){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.03);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d)}
+function sound(){clearInterval(timer);if(!G.sound)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const N=[262,294,330,392,440,523];
+ timer=setInterval(()=>{if(document.hidden)return;const t=ac.currentTime;tone(N[rnd(6)],t,1.4,.05);if(!rnd(5))[0,.14,.28].forEach(x=>tone(2200+rnd(600),t+x,.1,.025,3200))},700)}
+document.addEventListener('click',()=>{if(G.sound&&!ac)sound()},{once:true});
+
+// screens
+const potBtn=(s,i,a)=>{if(!s)return `<button class="pot" data-a="${a}" data-i="${i}"><svg viewBox="0 0 100 120">${pot}</svg>Посадить</button>`;const p=byId[s.id],r=left(s);return `<button class="pot ${r?'':'ready'}" data-a="${a}" data-i="${i}">${plantSvg(p,stageOf(s))}<span>${p.n}</span><small>${r?dur(Math.ceil(r)):'Собрать!'}</small></button>`};
+const baseGarden=VIEW.garden;
+VIEW.garden=()=>baseGarden()+`<h2>Теплица</h2>`+(G.gh?`<p class="sub">Здесь всё растёт на 30% быстрее.</p><div class="grid">${G.gh.map((s,i)=>potBtn(s,i,'ghpot')).join('')}</div>`:`<button class="go" data-a="ghbuy">Построить за 1500 мон.</button>`);
+let sec='work',mix=[];
+VIEW.more=()=>{weekly();let h=`<div class="btns">`+[['work','Мастерская'],['cross','Скрещивание'],['pets','Питомцы'],['awards','Награды']].map(([k,n])=>`<button data-a="sec" data-id="${k}" class="${sec===k?'go':''}">${n}</button>`).join('')+'</div>';
+ if(sec==='work'){h+=`<h2>Мастерская</h2>`+Object.entries(GOODS).map(([k,[n,c,need_,price,t]])=>{const job=G.craft.find(j=>j.k===k),have=G.goods[k]||0,cnt={};need_.forEach(x=>cnt[x]=(cnt[x]||0)+1);const ok=Object.entries(cnt).every(([x,v])=>(G.inv[x]||0)>=v);
+   return `<div class="row">${jar(c)}<div class="t"><b>${n}${have?' × '+have:''}</b><small>${Object.entries(cnt).map(([x,v])=>byId[x].n+' '+(G.inv[x]||0)+'/'+v).join(', ')} · ${dur(t)}</small></div><div class="btns" style="flex-direction:column">${job?(Date.now()>=job.end?`<button class="go" data-a="take" data-id="${k}">Забрать</button>`:`<small>${dur(Math.ceil((job.end-Date.now())/1000))}</small>`):`<button data-a="craft" data-id="${k}" ${ok?'':'disabled'}>Сделать</button>`}${have?`<button class="go" data-a="sellg" data-id="${k}">+${sellPrice(price)}</button>`:''}</div></div>`}).join('')}
+ if(sec==='cross'){h+=`<h2>Скрещивание</h2><p class="sub">Выбери два растения со склада. Они потратятся, только если получится новый сорт.</p><p><b>${mix.map(x=>byId[x].n).join(' + ')||'Ничего не выбрано'}</b></p><div class="grid">${Object.keys(G.inv).map(id=>`<button class="cell" data-a="mix" data-id="${id}">${plantSvg(byId[id])}${byId[id].n}<small>${G.inv[id]} шт.</small></button>`).join('')}</div><h2>Рецепты</h2>`+CROSS.map(([a,b,c])=>`<div class="row">${plantSvg(byId[c])}<div class="t"><b>${G.bred[c]?byId[c].n:'???'}</b><small>${RAR[byId[c].r]}: ${byId[a].n} + ${byId[b].n}</small></div></div>`).join('')}
+ if(sec==='pets'){h+=`<h2>Питомцы</h2>`+Object.keys(PETS).map(id=>{const q=pet(id);return `<div class="row"><div class="t"><b>${esc(pname(id))}</b><small>${q.own?'Дружба '+friend(id)+' ур.':PETS[id][0]}</small></div><div class="btns">${q.own?`<button data-a="feed" data-id="${id}" ${Date.now()<q.fed?'disabled':''}>Корм 15</button><button data-a="play" data-id="${id}">Играть</button><button data-a="pname" data-id="${id}">Имя</button>`:`<button class="go" data-a="adopt" data-id="${id}">${PETS[id][1]} мон.</button>`}</div></div>`}).join('')+`<h2>Лейка</h2><p class="sub">Уровень ${G.can+1} из 4: полив сильнее ускоряет рост.</p>${G.can<3?`<button data-a="can">Улучшить за ${500*(G.can+1)}</button>`:''}<h2>Звуки и музыка</h2><button data-a="sound">${G.sound?'Выключить':'Включить'}</button>`}
+ if(sec==='awards'){h+=`<h2>Задания недели</h2>`+Object.entries(WEEK).map(([k,[n,m]])=>`<div class="row"><div class="t"><b>${n}</b><small>${Math.min(G.week.v[k],m)} из ${m}</small></div><button class="go" data-a="wclaim" data-id="${k}" ${G.week.v[k]>=m&&!G.week.done[k]?'':'disabled'}>${G.week.done[k]?'Готово':'+800'}</button></div>`).join('')+`<h2>Достижения</h2>`+ACH.map(([k,n,f,r],i)=>`<div class="row"><div class="t"><b>${n}</b></div><button class="go" data-a="ach" data-i="${i}" ${!G.ach[k]&&f()?'':'disabled'}>${G.ach[k]?'Получено':'+'+r}</button></div>`).join('')}
+ return h};
+TABS.push(['more','Ещё']);
+const pay=c=>{if(G.coins<c){toast('Не хватает монет');return false}G.coins-=c;return true};
+Object.assign(ACT,{
+ sec:d=>{sec=d.id},
+ pot:(f=>d=>{ghMode=false;f(d)})(ACT.pot),
+ ghbuy:()=>{if(pay(1500))G.gh=Array(4).fill(null)},
+ ghpot:d=>{const i=+d.i,s=G.gh[i];if(!s){ghMode=true;return seedSheet(i)}if(left(s))return toast('Осталось '+dur(Math.ceil(left(s))));G.inv[s.id]=(G.inv[s.id]||0)+1;G.seen[s.id]=true;G.gh[i]=null;progress('harvest');gain(Math.ceil(byId[s.id].cost/3)+2)},
+ ghplant:d=>{const p=byId[d.id];if(pay(p.cost)){G.gh[+d.i]={id:p.id,end:Date.now()+p.t*700,wet:true};progress('plant')}close()},
+ craft:d=>{const g=GOODS[d.id],rest={...G.inv};for(const x of g[2]){if(!rest[x])return toast('Не хватает растений');rest[x]--}g[2].forEach(x=>takeInv(x,1));pick=[];G.craft.push({k:d.id,end:Date.now()+g[4]*1000})},
+ take:d=>{const i=G.craft.findIndex(j=>j.k===d.id&&Date.now()>=j.end);if(i<0)return;G.craft.splice(i,1);G.goods[d.id]=(G.goods[d.id]||0)+1;gain(15)},
+ sellg:d=>{if(!G.goods[d.id])return;G.goods[d.id]--;earn(sellPrice(GOODS[d.id][3]));gain(6);progress('sell')},
+ mix:d=>{mix.push(d.id);if(mix.length<2)return;const [a,b]=mix;mix=[];const r=CROSS.find(c=>(c[0]===a&&c[1]===b)||(c[0]===b&&c[1]===a));if(!r||(a===b&&G.inv[a]<2))return toast('Эти не скрещиваются, растения целы');takeInv(a,1);takeInv(b,1);pick=[];const id=r[2];G.bred[id]=true;G.seen[id]=true;G.inv[id]=(G.inv[id]||0)+1;gain(60);toast('Новый сорт: '+byId[id].n+'!')},
+ pet:d=>{const id=d.id,q=pet(id);hop=id;progress('pet');q.xp+=2;
+  const key=id==='cat'?'catAt':id==='dog'?'dogAt':null,at=key?G[key]:q.at;
+  if(Date.now()>at){const next=Date.now()+(id==='dog'?900000:600000);if(key)G[key]=next;else q.at=next;
+   if(id==='dog'||id==='rabbit'){const a=avail().filter(p=>!p.r),p=a[rnd(a.length)];G.inv[p.id]=(G.inv[p.id]||0)+1;G.seen[p.id]=true;toast(pname(id)+' приносит: '+p.n)}
+   else{const v=10+level()*5+friend(id)*8;G.coins+=v;toast(pname(id)+' дарит '+v+' монет')}}
+  else toast(pname(id)+' радуется');yard();setTimeout(()=>hop='',900)},
+ feed:d=>{const q=pet(d.id);if(Date.now()>=q.fed&&pay(15)){q.fed=Date.now()+3600000;q.xp+=20;toast(pname(d.id)+' ест с аппетитом')}},
+ play:d=>{const q=pet(d.id);if(Date.now()<(q.pl||0))return toast('Пока отдыхает');q.pl=Date.now()+600000;q.xp+=10;progress('pet');toast(pname(d.id)+' наигрался: дружба растёт')},
+ adopt:d=>{if(pay(PETS[d.id][1]))pet(d.id).own=true},
+ pname:d=>openSheet(`<h2>Имя питомца</h2><input id="pn" maxlength="14" aria-label="Имя" value="${esc(pet(d.id).name)}"><button class="go" data-a="setpet" data-id="${d.id}">Сохранить</button>`),
+ setpet:d=>{pet(d.id).name=$('pn').value.trim();close()},
+ can:()=>{if(G.can<3&&pay(500*(G.can+1)))G.can++},
+ sound:()=>{G.sound=!G.sound;sound()},
+ wclaim:d=>{if(G.week.done[d.id]||G.week.v[d.id]<WEEK[d.id][1])return;G.week.done[d.id]=true;earn(800);gain(50)},
+ ach:d=>{const [k,,f,r]=ACH[+d.i];if(G.ach[k]||!f())return;G.ach[k]=true;earn(r);gain(30)}
+});
+
+// ===== update 3 =====
+for(const [k,v] of Object.entries({areas:{},ppl:{},up:{shop:0,work:0},stickers:[],pots:G.pots,skin:'clay',skins:['clay'],found:{},holiday:''}))if(G[k]===undefined)G[k]=v;
+// long-term plants and location plants (id,name,art,c,d,level,seed,price,sec,area)
+[['magnolia','Магнолия','tree','#fff0f5','#e08ab0',11,340,950,18000],['protea','Протея','dahlia','#e8607a','#ffd9b0',12,380,1050,21600],['wist','Глициния','lilac','#9a8ae8','#c9bcff',13,420,1180,25200],['baobab','Баобабчик','tree','#7aa84a','#f4d06a',15,600,1700,36000],
+['lilyval','Ландыш','bells','#fdfdf8','#c9d8b0',1,50,150,900,'forest'],['wlily','Кувшинка','lotus','#fff7fb','#ffe066',1,90,270,2400,'lake'],['cosmea','Космея','daisy','#e86ab0','#ffd23c',1,70,210,1500,'meadow'],['glow','Звёздный цветок','star','#b9fff0','#c59bff',1,200,700,5400,'magic']
+].forEach(a=>{const p={id:a[0],n:a[1],art:a[2],c:a[3],d:a[4],lv:a[5],cost:a[6],price:a[7],t:a[8],r:0,area:a[9]};P.push(p);byId[p.id]=p});
+avail=()=>P.filter(p=>p.area?G.areas[p.area]:p.r?G.bred[p.id]:p.lv<=level());
+
+const AREAS={forest:['Лес',2000,'#cfe3c0','#3f7a4a','lilyval'],lake:['Озеро',4000,'#cdeaf6','#5fa8cf','wlily'],meadow:['Цветочная поляна',7000,'#e9f4c8','#8fbf58','cosmea'],magic:['Волшебный сад',15000,'#3d3566','#6a58a8','glow']};
+function areaSvg(k){const [,,sky,ground]=AREAS[k];let s=`<rect width="340" height="130" rx="14" fill="${sky}"/>`+F('M0 80Q90 55 180 82T340 70V130H0Z',ground);
+ if(k==='forest')s+=[30,80,250,300].map((x,i)=>F(`M${x-26} 95L${x} ${20+i%2*14}L${x+26} 95Z`,'#2f6b45')+S(`M${x} 95v14`,'#7a5233',6)).join('');
+ if(k==='lake')s+=E(170,100,140,24,'#7cc4ea')+[110,200,250].map(x=>E(x,102,16,5,'#4f9a62')+C(x+3,99,4,'#ff9fc0')).join('');
+ if(k==='meadow')s+=Array.from({length:30},(_,i)=>petals((i*53)%330+5,78+(i*29)%45,5,3,5,4,['#ff7aa8','#fff','#ffd23c','#9a8ae8'][i%4])).join('');
+ if(k==='magic')s+=Array.from({length:26},(_,i)=>C((i*71)%335,(i*37)%75+5,1.5+i%3,['#fff6a8','#b9fff0','#ffc4f0'][i%3])).join('')+[70,170,270].map(x=>S(`M${x} 110V80`,'#b9fff0',3)+petals(x,76,6,5,11,9,'#c59bff')+C(x,76,5,'#fff6a8')).join('');
+ if(G.areas[k]&&Date.now()>(G.found[k]||0))s+=`<g class="pet fly" data-a="find" data-id="${k}">`+C(215,55,16,'#fffdf4')+`<text x="215" y="62" text-anchor="middle" font-size="20" font-weight="800" fill="#a8405f">?</text></g>`;
+ return `<svg viewBox="0 0 340 130" style="width:100%;display:block">${s}</svg>`}
+
+const PPL={nura:['Бабушка Нюра','#d98ca6',['straw','daisy','clover','tulip'],['Ах, какой у тебя сад! Прямо как у меня в молодости.','Пирог в печи, а ягод не хватает.','Поливай утром, так цветам приятнее.']],
+misha:['Почтальон Миша','#5c82c4',['corn','poppy','tulip','narc'],['Весь посёлок говорит о твоей лавке!','Несу письма, а пахнет от калитки на всю улицу.','Мне бы цветок для одной особы. Только тсс.']],
+asya:['Художница Ася','#8f6bb0',['viola','pansy','bell','rose'],['Хочу нарисовать твой двор на закате.','Фиолетовый сегодня особенно хорош.','Цветы позируют лучше людей.']],
+egor:['Мельник Егор','#b98557',['sun','pump','straw','lav'],['Ветер хороший, мука будет мелкая.','Кот у тебя важный, как мельничный.','Подсолнухи люблю: за солнцем ходят.']]};
+const person=id=>G.ppl[id]||(G.ppl[id]={f:0,q:null,next:0,line:0});
+function quest(id){const q=person(id);if(!q.q&&Date.now()>=q.next){const a=avail(),l=PPL[id][2].filter(x=>a.some(p=>p.id===x)),pool=l.length?l:['daisy','clover'];q.q={p:pool[rnd(pool.length)],n:2+rnd(3)}}return q}
+const face=c=>`<svg viewBox="0 0 60 70" aria-hidden="true">`+E(30,62,20,14,c)+C(30,30,17,'#f6d2b0')+F('M12 30Q10 8 30 10Q50 8 48 30Q40 18 30 20Q20 18 12 30Z',c)+C(24,32,2,'#45352a')+C(36,32,2,'#45352a')+S('M24 39q6 5 12 0','#a8405f',2)+'</svg>';
+
+const SKINS={clay:['Глиняные',0,'#c9764a','#dd8c5c'],pink:['Розовые',600,'#e58aa6','#f2a6bd'],blue:['Голубые',600,'#6f9fd0','#8fbbe3'],white:['Белые',900,'#d9d2c3','#f4efe3'],gold:['Золотые',5000,'#d4a017','#f1c542']};
+const STICK={mush:['Грибочек',100],gnome:['Гномик',350],bush:['Куст роз',200],stone:['Камни',60],lantern:['Фонарик',180],snow:['Снеговик (праздничный)',250],heart:['Сердечко',150]};
+function stick(k,x,y){const a={mush:S(`M${x} ${y}v-7`,'#f4efe3',5)+F(`M${x-9} ${y-6}q9-14 18 0Z`,'#d9433f')+C(x,y-10,1.5,'#fff'),gnome:E(x,y-5,7,8,'#4f7fc4')+C(x,y-14,5,'#f6d2b0')+F(`M${x-7} ${y-16}L${x} ${y-31}L${x+7} ${y-16}Z`,'#d9433f')+E(x,y-10,4,4,'#fff'),bush:E(x,y-7,13,9,'#4f8a40')+[[-6,-9],[2,-13],[7,-5]].map(([i,j])=>C(x+i,y+j,3,'#e5506a')).join(''),stone:E(x-5,y-3,7,5,'#a9a29a')+E(x+6,y-2,5,3,'#c2bcb2'),lantern:S(`M${x} ${y}v-18`,'#4a4038',2)+C(x,y-21,5,'#ffd873'),snow:C(x,y-8,9,'#fff')+C(x,y-21,6,'#fff')+C(x-2,y-22,1,'#222')+C(x+2,y-22,1,'#222')+F(`M${x} ${y-20}l8 2l-8 1Z`,'#f08a24'),heart:F(`M${x} ${y}C${x-18} ${y-12} ${x-6} ${y-26} ${x} ${y-14}C${x+6} ${y-26} ${x+18} ${y-12} ${x} ${y}Z`,'#e5506a')}[k];return a}
+let placing=null;
+const md=(new Date().getMonth()+1)*100+new Date().getDate();
+const HOL=md>=1215||md<=114?'Новогодняя неделя':md>=210&&md<=215?'День влюблённых':md>=301&&md<=310?'Весенний праздник':md>=1001&&md<=1101?'Праздник урожая':'';
+
+const yard2=yard;
+yard=function(){yard2();const svg=$('yard').firstElementChild;let s=G.stickers.map(t=>stick(t.k,t.x,t.y)).join('');
+ if(weather()==='cloud')s+=[0,1,2,3,4].map(i=>`<g class="wind" style="animation-delay:-${i*1.3}s">`+E(0,40+i*19,5,2.5,season==='winter'?'#fff':'#e09a3c',25)+'</g>').join('');
+ svg.querySelector('.pet').insertAdjacentHTML('beforebegin',s)};
+$('yard').addEventListener('click',e=>{if(!placing)return;e.stopPropagation();const svg=$('yard').firstElementChild,pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+ if(placing==='remove'){const i=G.stickers.findIndex(t=>Math.hypot(t.x-pt.x,t.y-10-pt.y)<20);if(i>=0)G.stickers.splice(i,1)}
+ else{const c=STICK[placing][1];if(G.coins<c)toast('Не хватает монет');else if(G.stickers.length<60){G.coins-=c;G.stickers.push({k:placing,x:Math.round(pt.x),y:Math.round(pt.y)+8})}}
+ save();render();yard()},true);
+
+const sell2=sellPrice;
+sellPrice=v=>Math.round(sell2(v)*(1+G.up.shop*.05));
+function skin(){const k=SKINS[G.skin]||SKINS.clay;document.documentElement.style.setProperty('--p1',k[2]);document.documentElement.style.setProperty('--p2',k[3])}
+const render2=render;
+render=function(){$('main').style.setProperty('--d',-(Date.now()%4000)+'ms');skin();render2()};
+
+const decor2=VIEW.decor;
+VIEW.decor=()=>`<h2>Расставь сама</h2><p class="sub">${placing?(placing==='remove'?'Нажми на украшение во дворе, чтобы убрать.':'Нажимай на двор наверху, куда поставить: '+STICK[placing][0]+'.'):'Выбери предмет, потом нажми на место во дворе.'}</p><div class="btns">`+Object.entries(STICK).filter(([k])=>k!=='snow'&&k!=='heart'||HOL).map(([k,[n,c]])=>`<button data-a="place" data-id="${k}" class="${placing===k?'go':''}">${n} · ${c}</button>`).join('')+`<button data-a="place" data-id="remove" class="${placing==='remove'?'go':''}">Убирать</button></div><h2>Горшки</h2><div class="btns">`+Object.entries(SKINS).map(([k,[n,c]])=>`<button data-a="skin" data-id="${k}" class="${G.skin===k?'go':''}">${n}${G.skins.includes(k)?'':' · '+c}</button>`).join('')+'</div>'+decor2();
+
+const more2=VIEW.more;
+VIEW.more=()=>{const tabs=[['world','Локации'],['people','Жители'],['upg','Улучшения']];
+ const nav2=`<div class="btns" style="margin-bottom:8px">`+tabs.map(([k,n])=>`<button data-a="sec" data-id="${k}" class="${sec===k?'go':''}">${n}</button>`).join('')+'</div>';
+ let h='';
+ if(HOL)h+=`<div class="row"><div class="t"><b>${HOL}</b><small>Праздничный подарок раз в день</small></div><button class="go" data-a="hol" ${G.holiday===today()?'disabled':''}>Открыть</button></div>`;
+ if(sec==='world')h+=Object.entries(AREAS).map(([k,[n,c,,,pl]])=>`<h2>${n}</h2>${areaSvg(k)}<p class="sub">${G.areas[k]?'Открыто. Здесь растут семена: '+byId[pl].n+'. Знак «?» прячет находку.':'Откроет новое растение, находки и 2 места под горшки.'}</p>${G.areas[k]?'':`<button class="go" data-a="area" data-id="${k}">Открыть за ${c}</button>`}`).join('');
+ if(sec==='people')h+=`<h2>Гости сада</h2>`+Object.entries(PPL).map(([id,[n,c,,lines]])=>{const q=quest(id),t=q.q;return `<div class="row">${face(c)}<div class="t"><b>${n}</b><small>Дружба ${1+Math.floor(q.f/3)} · «${lines[q.line%lines.length]}»<br>${t?`Просит: ${byId[t.p].n} ${G.inv[t.p]||0}/${t.n}`:'Зайдёт позже'}</small></div><div class="btns" style="flex-direction:column"><button data-a="talk" data-id="${id}">Поболтать</button>${t?`<button class="go" data-a="quest" data-id="${id}" ${(G.inv[t.p]||0)<t.n?'disabled':''}>Отдать</button>`:''}</div></div>`}).join('');
+ if(sec==='upg'){h+=`<h2>Постройки</h2>`+[['shop','Прилавок','+5% к ценам за уровень',800],['work','Мастерская','на 20% быстрее за уровень',1000]].map(([k,n,d,c])=>`<div class="row"><div class="t"><b>${n}: ${G.up[k]} из 3</b><small>${d}</small></div>${G.up[k]<3?`<button class="go" data-a="up" data-id="${k}" data-i="${c*(G.up[k]+1)}">${c*(G.up[k]+1)}</button>`:''}</div>`).join('')+(G.gh?`<div class="row"><div class="t"><b>Теплица: ${G.gh.length} мест</b></div>${G.gh.length<10?`<button class="go" data-a="ghup">${G.gh.length*600}</button>`:''}</div>`:'<p class="sub">Теплицу можно построить в саду.</p>')}
+ const o=more2(),i=o.indexOf('</div>')+6;return nav2+o.slice(0,i)+h+o.slice(i)};
+
+const lvlPots=()=>18+Object.keys(G.areas).length*2;
+const garden2=VIEW.garden;
+VIEW.garden=()=>{let h=garden2();if(G.pots.length>=18&&G.pots.length<lvlPots())h=h.replace('</div><h2>Теплица',`<button class="pot" data-a="buypot" style="justify-content:center;min-height:120px">+ горшок<br>${potPrice()} мон.</button></div><h2>Теплица`);return h};
+
+const craft2=ACT.craft;
+Object.assign(ACT,{
+ tab:(f=>d=>{placing=null;f(d)})(ACT.tab),
+ craft:d=>{const n=G.craft.length;craft2(d);if(G.craft.length>n){const j=G.craft[n];j.end=Date.now()+GOODS[d.id][4]*1000*(1-G.up.work*.2)}},
+ area:d=>{if(pay(AREAS[d.id][1])){G.areas[d.id]=true;gain(80);toast('Открыто: '+AREAS[d.id][0])}},
+ find:d=>{const k=d.id;if(!G.areas[k]||Date.now()<(G.found[k]||0))return;G.found[k]=Date.now()+1200000;const p=byId[AREAS[k][4]];if(rnd(2)){G.inv[p.id]=(G.inv[p.id]||0)+1;G.seen[p.id]=true;toast('Находка: '+p.n)}else earn(50+level()*15)},
+ talk:d=>{const q=person(d.id);q.line++;if(Date.now()>(q.talk||0)){q.talk=Date.now()+3600000;q.f++}},
+ quest:d=>{const q=quest(d.id),t=q.q;if(!t||(G.inv[t.p]||0)<t.n)return;takeInv(t.p,t.n);pick=[];q.f+=2;q.q=null;q.next=Date.now()+900000;earn(Math.round(byId[t.p].price*t.n*(1.6+Math.floor(q.f/3)*.1)));gain(25);progress('order')},
+ up:d=>{if(G.up[d.id]<3&&pay(+d.i))G.up[d.id]++},
+ ghup:()=>{if(G.gh&&G.gh.length<10&&pay(G.gh.length*600))G.gh.push(null,null)},
+ place:d=>{placing=placing===d.id?null:d.id;$('main').scrollTop=0},
+ skin:d=>{if(!G.skins.includes(d.id)){if(!pay(SKINS[d.id][1]))return;G.skins.push(d.id)}G.skin=d.id},
+ hol:()=>{if(!HOL||G.holiday===today())return;G.holiday=today();earn(150+level()*30)}
+});
+
+// ===== rare guest: Misha =====
+const MSAY=['Окак','Где у вас можно покакать?','А у вас продаются вопперы?','Я приехал на ниве'];
+let misha=0,msay=0,mtip=false;
+function mishaCome(){misha=Date.now()+90000;msay=rnd(4);mtip=false;toast('К тебе приехал Миша!');yard()}
+const yard3=yard;
+yard=function(){yard3();if(Date.now()>=misha)return;const t=MSAY[msay],w=t.length*6.2+18;
+ const car=`<path d="M100 128V112H112L120 95H162L166 112H178V128Z" fill="#5f7d4a" stroke="#34482a" stroke-width="2"/><path d="M117 111L123 99H139V111ZM144 99H159L162 111H144Z" fill="#bfe3f5"/>`+[117,161].map(x=>C(x,130,9,'#2b2b2b')+C(x,130,4,'#bbb')).join('')+C(176,117,2.5,'#fff2a0');
+ const man=S('M196 126V140M208 126V140','#34405c',5)+`<rect x="191" y="104" width="22" height="25" rx="7" fill="#d9573f"/>`+C(202,94,11,'#f6d2b0')+F('M191 92Q192 80 203 82Q214 82 213 93Q204 86 191 92Z','#5a3a22')+C(198,95,1.5,'#222')+C(206,95,1.5,'#222')+S('M198 100q4 3 8 0','#8a3a30',1.5);
+ const x=Math.max(6,Math.min(384-w,164-w/2));
+ $('yard').firstElementChild.insertAdjacentHTML('beforeend',`<g class="pet" data-a="misha" role="button" aria-label="Миша"><g transform="translate(-38 0)">${car}${man}</g><rect x="${x}" y="52" width="${w}" height="22" rx="11" fill="#fff" stroke="#45352a"/>${F('M159 73h10l-5 9Z','#fff')}<text x="${x+w/2}" y="67" text-anchor="middle" font-size="11" font-weight="800" fill="#45352a">${t}</text><text x="112" y="147" text-anchor="middle" font-size="10" font-weight="800" fill="#45352a">Миша</text></g>`)};
+ACT.misha=()=>{msay=(msay+1)%4;if(!mtip){mtip=true;const v=100+level()*20;G.coins+=v;toast('Миша оставил '+v+' монет')}};
+setInterval(()=>{if(misha&&Date.now()>=misha){misha=0;yard()}else if(!misha&&!document.hidden&&G.name&&Math.random()<.03)mishaCome()},60000);
+if(location.search.includes('misha'))setTimeout(mishaCome,500);
+
 render();yard();
 if(!G.name)nameSheet();
 let sig='';
